@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Tuple
 import json
 import base64
+import math
 
 # ===========================
 # Data Storage (In-Memory)
@@ -36,7 +37,7 @@ class SimpleClassifier:
             "reduction_percent": 75
         },
         "food_plant": {
-            "keywords": ["vegetable", "fruit", "salad", "vegan", "organic", "whole foods"],
+            "keywords": ["vegetable", "fruit", "salad", "vegan", "produce"],
             "carbon_per_dollar": 0.2,
             "alternative": "local/seasonal produce",
             "reduction_percent": 20
@@ -685,8 +686,8 @@ elif page == "Upload CSV":
     st.markdown("""
     Upload a CSV file with columns:
     - **description** (or merchant): Purchase description
-    - **amount** (or total): Amount in USD
-    - **date** (optional): Transaction date
+    - **amount** (or total): Positive, finite purchase amount in USD (refunds/credits are excluded)
+    - **date** (optional): Recorded purchase date; undated rows count only in all-time totals
     """)
 
     uploaded_file = st.file_uploader("Choose a CSV file", type=['csv'])
@@ -707,25 +708,38 @@ elif page == "Upload CSV":
                 if not desc_col or not amt_col:
                     st.error("CSV must have 'description' and 'amount' columns")
                 else:
-                    count = 0
+                    # Stage valid purchases before updating the current session.
+                    # A malformed row cannot stop the import halfway through or
+                    # turn refunds/credits into purchase emissions.
+                    purchases = []
+                    skipped = 0
                     for _, row in df.iterrows():
-                        description = str(row[desc_col])
-                        amount = float(row[amt_col])
-                        date = row[date_col] if date_col else datetime.now().strftime("%Y-%m-%d")
+                        raw_description = row[desc_col]
+                        try:
+                            amount = float(row[amt_col])
+                        except (ValueError, TypeError):
+                            skipped += 1
+                            continue
+                        if pd.isna(raw_description) or not str(raw_description).strip() or not math.isfinite(amount) or amount <= 0:
+                            skipped += 1
+                            continue
+                        description = str(raw_description).strip()
+                        date = row[date_col] if date_col and pd.notna(row[date_col]) else None
 
                         category, carbon = classifier.classify(description, amount)
-
-                        st.session_state.transactions.append({
-                            "date": str(date),
+                        purchases.append({
+                            "date": str(date) if date is not None else None,
                             "description": description,
                             "amount": amount,
                             "category": category,
                             "carbon_kg": carbon
                         })
-                        count += 1
 
-                    st.success(f"✅ Added {count} transactions!")
-                    st.rerun()
+                    st.session_state.transactions.extend(purchases)
+                    if purchases:
+                        st.success(f"✅ Added {len(purchases)} transactions!")
+                    if skipped:
+                        st.warning(f"Skipped {skipped} invalid or non-positive purchase row(s).")
 
         except Exception as e:
             st.error(f"Error: {str(e)}")

@@ -32,10 +32,10 @@ class TestTransactionClassifier:
         assert carbon > 0
 
     def test_classify_grocery_store(self):
-        """Test classification of grocery store purchase."""
+        """A grocery merchant is not evidence that the basket is plant-based."""
         category, confidence, carbon = self.classifier.classify("Whole Foods Market", 87.50)
-        assert category == "food_plant"
-        assert confidence > 0
+        assert category == "other"
+        assert confidence == 0.3
         assert carbon > 0
 
     def test_classify_empty_description(self):
@@ -72,3 +72,12 @@ class TestTransactionClassifier:
         assert len(categories) > 0
         assert "food_meat" in categories
         assert "transportation_air" in categories
+
+    def test_classify_item_specific_groceries(self):
+        assert self.classifier.classify("Whole Foods Market - Organic Vegetables", 40)[0] == "food_plant"
+        assert self.classifier.classify("Whole Foods Market - Chicken", 40)[0] == "food_meat"
+        assert self.classifier.classify("Organic Grocery Store", 40)[0] == "other"
+
+    def test_classify_known_retail_not_generic_store_name(self):
+        assert self.classifier.classify("Amazon", 40)[0] == "retail_general"
+        assert self.classifier.classify("Local Shop", 40)[0] == "other"

@@ -19,7 +19,7 @@ class TransactionClassifier:
             "description": "Meat and animal products"
         },
         "food_plant": {
-            "keywords": ["vegetable", "fruit", "salad", "vegan", "organic", "produce", "grocery"],
+            "keywords": ["vegetable", "fruit", "salad", "vegan", "produce"],
             "carbon_per_dollar": 0.2,
             "description": "Plant-based foods"
         },
@@ -54,7 +54,7 @@ class TransactionClassifier:
             "description": "Electronics and gadgets"
         },
         "retail_general": {
-            "keywords": ["amazon", "walmart", "target", "store", "retail", "shop"],
+            "keywords": ["amazon", "walmart", "target"],
             "carbon_per_dollar": 0.4,
             "description": "General retail"
         },

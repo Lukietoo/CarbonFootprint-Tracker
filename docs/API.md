@@ -77,7 +77,7 @@ Get all transactions for a user.
 ```
 
 #### POST `/api/transactions/upload`
-Upload transactions from a CSV file.
+Upload transactions from a CSV file. Amounts represent positive, finite USD purchases. Non-positive rows are excluded, not converted into purchases. If a bank uses negative purchase values, normalize purchases separately from credits before upload. Merchant-only grocery descriptions are categorized as other because basket contents are unknown.
 
 **Form Data:**
 - `file` (file): CSV file with transaction data
@@ -97,9 +97,9 @@ date,description,amount
     "id": 1,
     "description": "Whole Foods Market",
     "amount": 87.50,
-    "category": "food_plant",
-    "carbon_kg": 17.50,
-    "confidence_score": 0.8,
+    "category": "other",
+    "carbon_kg": 26.25,
+    "confidence_score": 0.3,
     "date": "2024-01-15T00:00:00"
   }
 ]
@@ -182,7 +182,7 @@ Load sample transaction data for testing/demo.
   "transactions": [
     {
       "description": "Whole Foods Market - Organic Groceries",
-      "carbon_kg": 17.50
+      "carbon_kg": 26.25
     }
   ]
 }

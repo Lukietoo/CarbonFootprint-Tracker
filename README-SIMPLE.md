@@ -66,7 +66,7 @@ date,description,amount
 
 ## 📊 Carbon Estimation
 
-This prototype uses fixed, illustrative spending factors, not measured or scientifically validated emissions. It assumes positive USD purchase amounts; recorded spending omits non-purchase emissions and may be incomplete.
+This prototype uses fixed, illustrative spending factors, not measured or scientifically validated emissions. CSV import accepts positive, finite USD purchase amounts, skips invalid/refund/credit rows with a count, and leaves an unprovided date undated. For bank exports using negative values for purchases, first identify purchases versus credits and normalize purchase amounts; do not take absolute values of every row. Recorded spending omits non-purchase emissions and may be incomplete. Grocery merchant names alone do not establish plant-based purchases; unspecified baskets use the generic estimate.
 
 Simple keyword-based classification:
 

@@ -5,6 +5,7 @@ import pandas as pd
 from typing import List, Dict
 from datetime import datetime
 import io
+import math
 
 
 class TransactionParser:
@@ -211,14 +212,19 @@ class TransactionParser:
         validated = []
 
         for trans in transactions:
-            # Skip invalid transactions
-            if not trans.get("description") or trans.get("amount", 0) <= 0:
+            # Purchase-only input: never turn credits/refunds into purchases.
+            description = trans.get("description")
+            try:
+                amount = float(trans.get("amount", 0))
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(description, str) or not description.strip() or not math.isfinite(amount) or amount <= 0:
                 continue
 
             # Ensure required fields
             validated_trans = {
-                "description": str(trans["description"]).strip(),
-                "amount": abs(float(trans["amount"])),
+                "description": description.strip(),
+                "amount": amount,
                 "date": trans.get("date", datetime.utcnow()),
                 "category": trans.get("category"),
                 "raw_data": trans.get("raw_data", {})
