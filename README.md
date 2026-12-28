@@ -154,7 +154,7 @@ date,description,amount
 
 **Required columns:**
 - `description` (or `merchant`/`name`): Purchase description
-- `amount` (or `total`/`price`): Transaction amount in USD
+- `amount` (or `total`/`price`): Positive, finite purchase amount in USD; refunds/credits are not converted into purchases. Normalize signed bank exports by transaction meaning before import, not by absolute value alone
 
 **Optional columns:**
 - `date`: Transaction date (defaults to current date)

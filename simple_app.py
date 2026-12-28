@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Tuple
 import json
 import base64
+import math
 
 # ===========================
 # Data Storage (In-Memory)
@@ -36,7 +37,7 @@ class SimpleClassifier:
             "reduction_percent": 75
         },
         "food_plant": {
-            "keywords": ["vegetable", "fruit", "salad", "vegan", "organic", "whole foods"],
+            "keywords": ["vegetable", "fruit", "salad", "vegan", "produce"],
             "carbon_per_dollar": 0.2,
             "alternative": "local/seasonal produce",
             "reduction_percent": 20
@@ -463,7 +464,8 @@ st.markdown("""
 
 # Title
 st.title("🌍 Carbon Footprint Tracker")
-st.markdown("*Track your environmental impact from purchases*")
+st.markdown("*Estimate environmental impact from recorded purchases*")
+st.caption("Illustrative spending-based estimates, not measured or scientifically validated personal emissions.")
 
 # Sidebar
 with st.sidebar:
@@ -522,8 +524,10 @@ if page == "Dashboard":
         total_amount = df['amount'].sum()
         transaction_count = len(df)
 
-        # Calculate monthly carbon (assume data is from current month)
-        monthly_carbon = total_carbon
+        # Parse dates once, retaining all purchases for the all-time totals.
+        # Only explicitly dated records belong to the monthly comparison.
+        df['date'] = pd.to_datetime(df['date'], format='mixed', errors='coerce', utc=True).dt.tz_convert(None)
+        recorded_months = df['date'].dt.strftime('%Y-%m')
 
         # Display metrics with comparisons
         col1, col2, col3, col4 = st.columns(4)
@@ -546,73 +550,54 @@ if page == "Dashboard":
         # Carbon Budget Comparison
         st.subheader("🎯 Carbon Budget Comparison")
 
-        # Monthly averages (kg CO₂)
-        us_avg_monthly = 1333  # 16 tons/year ÷ 12 months
-        world_avg_monthly = 417  # 5 tons/year ÷ 12 months
-        paris_target_monthly = 167  # 2 tons/year ÷ 12 months (Paris Agreement target)
+        invalid_dates = int(df['date'].isna().sum())
+        if invalid_dates:
+            st.warning(f"{invalid_dates} purchase(s) with missing or invalid dates excluded from monthly comparisons and the timeline. All-time totals still include them.")
+        months = sorted(recorded_months.dropna().unique(), reverse=True)
+        if not months:
+            st.info("Add a valid purchase date to compare a recorded month.")
+        else:
+            selected_month = st.selectbox("Recorded month", months)
+            monthly_carbon = df.loc[recorded_months == selected_month, 'carbon_kg'].sum()
+            st.caption("Only purchases dated in the selected calendar month are included. The three fixed reference values are illustrative, not validated personal carbon budgets. Missing spending and non-purchase emissions are not estimated.")
 
-        col1, col2 = st.columns([2, 1])
+            # Historical prototype reference values (illustrations, not validated targets).
+            us_avg_monthly = 1333
+            world_avg_monthly = 417
+            lower_reference = 167
 
-        with col1:
-            # Create comparison bar chart
-            comparison_data = pd.DataFrame({
-                'Category': ['Your Footprint', 'US Average', 'World Average', 'Paris Target'],
-                'Emissions (kg CO₂)': [monthly_carbon, us_avg_monthly, world_avg_monthly, paris_target_monthly],
-                'Color': ['#4CAF50', '#FF9800', '#2196F3', '#9C27B0']
-            })
+            col1, col2 = st.columns([2, 1])
 
-            fig = go.Figure()
-            for idx, row in comparison_data.iterrows():
-                fig.add_trace(go.Bar(
-                    x=[row['Emissions (kg CO₂)']],
-                    y=[row['Category']],
-                    orientation='h',
-                    name=row['Category'],
-                    marker_color=row['Color'],
-                    text=[f"{row['Emissions (kg CO₂)']} kg"],
-                    textposition='auto',
-                ))
+            with col1:
+                comparison_data = pd.DataFrame({
+                    'Category': ['Recorded purchases', 'Illustrative US reference', 'Illustrative world reference', 'Illustrative lower reference'],
+                    'Emissions (kg CO₂)': [monthly_carbon, us_avg_monthly, world_avg_monthly, lower_reference],
+                    'Color': ['#4CAF50', '#FF9800', '#2196F3', '#9C27B0']
+                })
+                fig = go.Figure()
+                for _, row in comparison_data.iterrows():
+                    fig.add_trace(go.Bar(
+                        x=[row['Emissions (kg CO₂)']],
+                        y=[row['Category']],
+                        orientation='h',
+                        name=row['Category'],
+                        marker_color=row['Color'],
+                        text=[f"{row['Emissions (kg CO₂)']:.1f} kg"],
+                        textposition='auto',
+                    ))
+                fig.update_layout(
+                    showlegend=False,
+                    xaxis_title="Estimated monthly kg CO₂",
+                    height=300,
+                    margin=dict(l=0, r=0, t=0, b=0)
+                )
+                st.plotly_chart(fig, use_container_width=True)
 
-            fig.update_layout(
-                showlegend=False,
-                xaxis_title="Monthly Emissions (kg CO₂)",
-                height=300,
-                margin=dict(l=0, r=0, t=0, b=0)
-            )
-            st.plotly_chart(fig, use_container_width=True)
-
-        with col2:
-            # Show percentage comparisons
-            us_percent = (monthly_carbon / us_avg_monthly) * 100
-            world_percent = (monthly_carbon / world_avg_monthly) * 100
-
-            status = "🟢 Below" if monthly_carbon < us_avg_monthly else "🔴 Above"
-            st.metric("vs US Avg", f"{status}", f"{us_percent:.0f}%")
-
-            status = "🟢 Below" if monthly_carbon < world_avg_monthly else "🔴 Above"
-            st.metric("vs World Avg", f"{status}", f"{world_percent:.0f}%")
-
-            status = "🟢 Below" if monthly_carbon < paris_target_monthly else "🔴 Above"
-            st.metric("vs Paris Target", f"{status}", f"{(monthly_carbon/paris_target_monthly*100):.0f}%")
-
-        # Paris Target explanation
-        with st.expander("ℹ️ What is the Paris Target?"):
-            st.markdown("""
-            **The Paris Agreement** is a 2015 international treaty where 196 countries committed to limiting
-            global warming to well below 2°C (preferably 1.5°C) above pre-industrial levels.
-
-            **The Paris Target in our app: 2 tons CO₂/year per person**
-            - **Monthly**: 167 kg CO₂/month
-            - **Why this number?**: Scientists estimate we need to reduce global per-capita emissions to
-              ~2 tons/year by 2050 to avoid catastrophic climate change
-
-            **Context:**
-            - 🔴 Current US average: ~16 tons/year **(8x over target!)**
-            - 🟡 World average: ~5 tons/year **(2.5x over target)**
-            - 🟢 Paris target: ~2 tons/year **(sustainable)**
-
-            Meeting this target requires significant lifestyle changes, but every reduction helps! 🌱
-            """)
+            with col2:
+                st.metric("Recorded month estimate", f"{monthly_carbon:.1f} kg CO₂")
+                for label, reference in (("US reference", us_avg_monthly), ("World reference", world_avg_monthly),
+                                         ("Lower reference", lower_reference)):
+                    st.metric(label, f"{monthly_carbon / reference * 100:.0f}% of reference")
 
         st.divider()
 
@@ -651,8 +636,7 @@ if page == "Dashboard":
 
         # Timeline
         st.subheader("📅 Emissions Over Time")
-        df['date'] = pd.to_datetime(df['date'])
-        daily = df.groupby('date')['carbon_kg'].sum().reset_index()
+        daily = df.dropna(subset=['date']).groupby('date')['carbon_kg'].sum().reset_index()
 
         fig = px.area(
             daily,
@@ -702,8 +686,8 @@ elif page == "Upload CSV":
     st.markdown("""
     Upload a CSV file with columns:
     - **description** (or merchant): Purchase description
-    - **amount** (or total): Amount in USD
-    - **date** (optional): Transaction date
+    - **amount** (or total): Positive, finite purchase amount in USD (refunds/credits are excluded)
+    - **date** (optional): Recorded purchase date; undated rows count only in all-time totals
     """)
 
     uploaded_file = st.file_uploader("Choose a CSV file", type=['csv'])
@@ -724,25 +708,38 @@ elif page == "Upload CSV":
                 if not desc_col or not amt_col:
                     st.error("CSV must have 'description' and 'amount' columns")
                 else:
-                    count = 0
+                    # Stage valid purchases before updating the current session.
+                    # A malformed row cannot stop the import halfway through or
+                    # turn refunds/credits into purchase emissions.
+                    purchases = []
+                    skipped = 0
                     for _, row in df.iterrows():
-                        description = str(row[desc_col])
-                        amount = float(row[amt_col])
-                        date = row[date_col] if date_col else datetime.now().strftime("%Y-%m-%d")
+                        raw_description = row[desc_col]
+                        try:
+                            amount = float(row[amt_col])
+                        except (ValueError, TypeError):
+                            skipped += 1
+                            continue
+                        if pd.isna(raw_description) or not str(raw_description).strip() or not math.isfinite(amount) or amount <= 0:
+                            skipped += 1
+                            continue
+                        description = str(raw_description).strip()
+                        date = row[date_col] if date_col and pd.notna(row[date_col]) else None
 
                         category, carbon = classifier.classify(description, amount)
-
-                        st.session_state.transactions.append({
-                            "date": str(date),
+                        purchases.append({
+                            "date": str(date) if date is not None else None,
                             "description": description,
                             "amount": amount,
                             "category": category,
                             "carbon_kg": carbon
                         })
-                        count += 1
 
-                    st.success(f"✅ Added {count} transactions!")
-                    st.rerun()
+                    st.session_state.transactions.extend(purchases)
+                    if purchases:
+                        st.success(f"✅ Added {len(purchases)} transactions!")
+                    if skipped:
+                        st.warning(f"Skipped {skipped} invalid or non-positive purchase row(s).")
 
         except Exception as e:
             st.error(f"Error: {str(e)}")
@@ -753,7 +750,7 @@ elif page == "Suggestions":
 
     suggestions = generate_enhanced_suggestions(st.session_state.transactions)
 
-    st.markdown("**Personalized recommendations to reduce your carbon footprint:**")
+    st.markdown("**Illustrative recommendations based on all recorded purchases:**")
     st.markdown("")
 
     for i, sug in enumerate(suggestions, 1):
@@ -762,7 +759,7 @@ elif page == "Suggestions":
             <h4>{sug['icon']} {i}. {sug['title']}</h4>
             <p><strong>Action:</strong> {sug['description']}</p>
             <p><strong>Alternative:</strong> {sug['alternative']}</p>
-            <p><strong>Potential Reduction:</strong> {sug['reduction_kg']:.1f} kg CO₂/month</p>
+            <p><strong>Illustrative reduction over recorded purchases:</strong> {sug['reduction_kg']:.1f} kg CO₂</p>
             <p><strong>Difficulty:</strong> {sug['difficulty'].title()}</p>
         </div>
         """, unsafe_allow_html=True)
@@ -780,7 +777,7 @@ elif page == "Suggestions":
             st.metric("Current Footprint", f"{total_carbon:.1f} kg CO₂")
 
         with col2:
-            st.metric("Potential Reduction", f"{total_reduction:.1f} kg CO₂", f"-{(total_reduction/total_carbon*100):.0f}%")
+            st.metric("Potential Reduction", f"{total_reduction:.1f} kg CO₂", f"-{(total_reduction/total_carbon*100):.0f}%" if total_carbon > 0 else None)
 
         with col3:
             new_footprint = total_carbon - total_reduction

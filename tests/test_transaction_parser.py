@@ -36,8 +36,9 @@ class TestTransactionParser:
             {"description": "Negative Store", "amount": -10.0, "date": datetime.now()}
         ]
         validated = self.parser.validate_transactions(transactions)
-        # Negative amount should be converted to positive by abs()
-        assert len(validated) == 2
+        # Positive USD purchases only. Never infer which negative rows are refunds.
+        assert len(validated) == 1
+        assert validated[0]["amount"] == 50.0
 
     def test_validate_transactions_missing_description(self):
         """Test validation removes transactions without description."""
@@ -119,3 +120,16 @@ class TestTransactionParser:
 """
         with pytest.raises(ValueError):
             self.parser.parse_csv(csv_content)
+
+    def test_validate_transactions_rejects_nonfinite_and_blank_rows(self):
+        rows = [
+            {"description": "Purchase", "amount": 9.50},
+            {"description": "Refund", "amount": -10.0},
+            {"description": "Invalid", "amount": float("nan")},
+            {"description": "Invalid", "amount": float("inf")},
+            {"description": "Invalid", "amount": "oops"},
+            {"description": "   ", "amount": 30.0},
+        ]
+        validated = self.parser.validate_transactions(rows)
+        assert len(validated) == 1
+        assert validated[0]["amount"] == 9.50
