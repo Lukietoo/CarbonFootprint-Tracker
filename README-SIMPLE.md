@@ -5,7 +5,7 @@ A simplified, single-file carbon footprint tracker built with Streamlit. No data
 ## ✨ Features
 
 - **📊 Dashboard**: View your total emissions and category breakdown
-- **🎯 Carbon Budget**: Compare your footprint to US average, world average, and Paris Agreement targets
+- **🎯 Carbon Budget**: Compare one recorded calendar month's estimated purchase impact to illustrative fixed reference values
 - **➕ Add Transactions**: Manually add individual purchases
 - **📤 CSV Upload**: Bulk import transactions from CSV files
 - **💡 Enhanced Suggestions**: Get detailed, actionable recommendations with specific alternatives
@@ -66,6 +66,8 @@ date,description,amount
 
 ## 📊 Carbon Estimation
 
+This prototype uses fixed, illustrative spending factors, not measured or scientifically validated emissions. It assumes positive USD purchase amounts; recorded spending omits non-purchase emissions and may be incomplete.
+
 Simple keyword-based classification:
 
 | Category | Examples | CO₂ per $ |
@@ -82,14 +84,13 @@ Simple keyword-based classification:
 ## 🆕 New Features
 
 ### Carbon Budget Comparison
-- Compare your emissions to US average (1,333 kg/month)
-- World average (417 kg/month)
-- Paris Agreement target (167 kg/month)
-- Visual bar chart with color-coded comparisons
+- Defaults to the latest recorded month, with a selector for other recorded calendar months.
+- All-time totals remain separate from the monthly comparison; undated purchases do not count toward a month.
+- Fixed example references of 1,333, 417, and 167 kg/month are illustrative prototype values, not verified personal budgets or treaty targets.
 
 ### Enhanced Suggestions
 - Detailed action plans with specific alternatives
-- Calculate exact reduction potential for each suggestion
+- Show illustrative reduction scenarios over recorded purchases, not predictions or monthly savings
 - Difficulty ratings (easy, medium, hard)
 - Environmental equivalents (trees planted, miles not driven, etc.)
 
