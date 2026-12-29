@@ -9,7 +9,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime, timedelta
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Union
 import json
 import base64
 import math
@@ -376,16 +376,51 @@ def export_data_to_json():
     return json.dumps(data, indent=2)
 
 
-def import_data_from_json(json_str: str):
-    """Import transactions from JSON format."""
+def import_data_from_json(payload: Union[bytes, str]):
+    """Restore a complete backup, or leave the current session unchanged."""
     try:
-        data = json.loads(json_str)
-        if "transactions" in data:
-            st.session_state.transactions = data["transactions"]
-            return True, len(data["transactions"])
-        return False, "Invalid format: missing 'transactions' key"
-    except json.JSONDecodeError as e:
-        return False, f"Invalid JSON: {str(e)}"
+        text = payload.decode("utf-8-sig") if isinstance(payload, bytes) else payload
+        data = json.loads(text)
+    except UnicodeDecodeError:
+        return False, "Choose a UTF-8 encoded JSON file."
+    except (ValueError, RecursionError):
+        return False, "Could not read the JSON backup."
+
+    rows = data.get("transactions") if isinstance(data, dict) else None
+    if not isinstance(rows, list) or not rows:
+        return False, "Expected a backup with a non-empty transactions list."
+
+    # The decoded rows are private to this request until the final assignment.
+    totals = {"amount": 0.0, "carbon_kg": 0.0}
+    for index, row in enumerate(rows, start=1):
+        if not isinstance(row, dict):
+            return False, f"Purchase {index} must be an object."
+        for field in ("description", "category"):
+            value = row.get(field)
+            if not isinstance(value, str) or not value.strip():
+                return False, f"Purchase {index} needs a non-empty {field}."
+        date = row.setdefault("date", None)
+        if date is not None and not isinstance(date, str):
+            return False, f"Purchase {index} needs a text date or null."
+
+        for field in totals:
+            value = row.get(field)
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                return False, f"Purchase {index} needs a numeric {field}."
+            try:
+                value = float(value)
+            except OverflowError:
+                return False, f"Purchase {index} has an out-of-range {field}."
+            if not math.isfinite(value) or value < 0 or (field == "amount" and value == 0):
+                rule = "positive" if field == "amount" else "non-negative"
+                return False, f"Purchase {index} needs a finite, {rule} {field}."
+            totals[field] += value
+            if not math.isfinite(totals[field]):
+                return False, f"Purchase {index} makes the {field} total too large."
+            row[field] = value
+
+    st.session_state.transactions = rows
+    return True, len(rows)
 
 
 def get_download_link(data: str, filename: str, text: str):
@@ -838,17 +873,16 @@ elif page == "Data Manager":
 
         uploaded_json = st.file_uploader("Choose a JSON file", type=['json'], key="json_upload")
 
-        if uploaded_json:
-            json_str = uploaded_json.read().decode('utf-8')
-
+        if uploaded_json is not None:
+            st.caption("Import replaces all current purchases. Download a copy first to keep them.")
             if st.button("Import Data", type="primary", use_container_width=True, key="import_data_button"):
-                success, result = import_data_from_json(json_str)
+                success, result = import_data_from_json(uploaded_json.getvalue())
 
                 if success:
                     st.success(f"✅ Imported {result} transactions!")
                     st.rerun()
                 else:
-                    st.error(f"❌ Import failed: {result}")
+                    st.error(f"❌ Import failed: {result} Your current purchases are unchanged.")
 
     st.divider()
 
