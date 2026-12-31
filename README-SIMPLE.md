@@ -64,6 +64,10 @@ date,description,amount
 2024-11-03,United Airlines,350.00
 ```
 
+### Restore a JSON backup
+
+In **Data Manager**, download a copy of your current purchases before replacing them. Choose a UTF-8 JSON export and click **Import Data**. The whole backup must pass validation. An empty list or invalid purchase leaves the current session unchanged. Undated purchases count toward all-time totals only.
+
 ## 📊 Carbon Estimation
 
 This prototype uses fixed, illustrative spending factors, not measured or scientifically validated emissions. CSV import accepts positive, finite USD purchase amounts, skips invalid/refund/credit rows with a count, and leaves an unprovided date undated. For bank exports using negative values for purchases, first identify purchases versus credits and normalize purchase amounts; do not take absolute values of every row. Recorded spending omits non-purchase emissions and may be incomplete. Grocery merchant names alone do not establish plant-based purchases; unspecified baskets use the generic estimate.
