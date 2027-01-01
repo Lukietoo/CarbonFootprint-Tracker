@@ -8,6 +8,38 @@ import io
 import math
 
 
+def _json_safe(value):
+    """Convert a pandas/numpy cell into a JSON-serializable Python value."""
+    if value is None:
+        return None
+    if isinstance(value, pd.Timestamp):
+        return None if pd.isna(value) else value.isoformat()
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if hasattr(value, "item") and not isinstance(value, (str, bytes)):
+        value = value.item()  # numpy scalar -> Python scalar
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    try:
+        if pd.isna(value):
+            return None
+    except (TypeError, ValueError):
+        pass
+    return value
+
+
+def _to_datetime(value) -> datetime:
+    """Return a naive Python datetime; missing or unparseable dates become now (UTC)."""
+    if value is None or (not isinstance(value, str) and pd.isna(value)):
+        return datetime.utcnow()
+    if isinstance(value, pd.Timestamp):
+        return value.to_pydatetime()
+    if isinstance(value, datetime):
+        return value
+    parsed = pd.to_datetime(value, errors="coerce")
+    return datetime.utcnow() if pd.isna(parsed) else parsed.to_pydatetime()
+
+
 class TransactionParser:
     """
     Parses transaction data from various formats.
@@ -66,15 +98,17 @@ class TransactionParser:
             else:
                 df["date"] = datetime.utcnow()
 
-            # Convert to list of dictionaries
+            # Convert to list of dictionaries. pandas hands back Timestamp/NaT,
+            # numpy scalars and NaN, which neither the DateTime column nor the
+            # JSON raw_data column can store, so normalize to plain Python.
             transactions = []
             for _, row in df.iterrows():
                 transaction = {
                     "description": str(row["description"]),
                     "amount": float(row["amount"]),
-                    "date": row.get("date", datetime.utcnow()),
-                    "category": row.get("category", None),
-                    "raw_data": row.to_dict()
+                    "date": _to_datetime(row.get("date")),
+                    "category": _json_safe(row.get("category", None)),
+                    "raw_data": {str(k): _json_safe(v) for k, v in row.to_dict().items()},
                 }
                 transactions.append(transaction)
 

@@ -133,3 +133,17 @@ class TestTransactionParser:
         validated = self.parser.validate_transactions(rows)
         assert len(validated) == 1
         assert validated[0]["amount"] == 9.50
+
+
+def test_parse_csv_output_is_storable():
+    """raw_data must be strict JSON and date a real datetime (issue: CSV upload 400'd)."""
+    import json
+    parser = TransactionParser()
+    content = b"date,description,amount,category,qty\n2024-01-15,Store,10,,3\nbad,Other,5,food,1\n"
+    rows = parser.parse_csv(content)
+    for row in rows:
+        json.dumps(row["raw_data"], allow_nan=False)
+        assert type(row["date"]) is datetime
+    assert rows[0]["date"] == datetime(2024, 1, 15)
+    assert rows[0]["category"] is None
+    assert rows[0]["raw_data"]["qty"] == 3
