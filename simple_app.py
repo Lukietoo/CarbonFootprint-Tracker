@@ -273,10 +273,13 @@ def generate_enhanced_suggestions(transactions: List[Dict]) -> List[Dict]:
     """Generate detailed carbon reduction suggestions with alternatives."""
     if not transactions:
         return [{
+            "icon": "📝",
             "title": "Start Tracking",
             "description": "Add your purchases to get personalized suggestions!",
+            "alternative": "sustainable choices",
             "reduction_kg": 0,
-            "difficulty": "easy"
+            "difficulty": "easy",
+            "category": "general"
         }]
 
     # Calculate category totals

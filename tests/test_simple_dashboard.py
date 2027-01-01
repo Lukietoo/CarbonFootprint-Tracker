@@ -45,3 +45,11 @@ def test_invalid_date_does_not_become_a_monthly_purchase():
     assert not at.exception
     assert comparison_amount(at) == 15
     assert any("excluded" in warning.value.lower() for warning in at.warning)
+
+
+def test_suggestions_page_with_no_purchases_does_not_crash():
+    """A brand-new session has no purchases; Suggestions used to raise KeyError: 'icon'."""
+    at = app([])
+    at.radio[0].set_value("Suggestions").run()
+    assert not at.exception
+    assert any("Start Tracking" in m.value for m in at.markdown)
