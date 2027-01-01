@@ -10,7 +10,10 @@ exclude =
     dist,
     *.egg-info
 
+# flake8 doesn't allow inline comments here (it fails to start):
+# E203 whitespace before ':', E501 line too long (handled by black),
+# W503 line break before binary operator
 ignore =
-    E203,  # whitespace before ':'
-    E501,  # line too long (handled by black)
-    W503,  # line break before binary operator
+    E203,
+    E501,
+    W503,

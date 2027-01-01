@@ -383,7 +383,7 @@ If you're still having issues:
 
 2. **Verify installation:**
    ```bash
-   # Check Python version (3.8+ required)
+   # Check Python version (3.11+ required)
    python --version
 
    # Check installed packages
