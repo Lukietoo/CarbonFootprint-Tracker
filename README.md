@@ -2,7 +2,7 @@
 
 A Python-based web application that automatically estimates your carbon footprint from purchase data and offers actionable suggestions to reduce it.
 
-![Python](https://img.shields.io/badge/Python-3.8+-blue.svg)
+![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.28+-red.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
@@ -60,7 +60,7 @@ Get AI-powered recommendations tailored to your spending habits.
 
 ### Prerequisites
 
-- Python 3.8 or higher
+- Python 3.11 or higher
 - pip (Python package manager)
 - Virtual environment (recommended)
 

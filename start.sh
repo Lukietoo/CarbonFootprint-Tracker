@@ -12,8 +12,20 @@ if [ ! -f "backend/main.py" ]; then
     exit 1
 fi
 
-# Use python3 explicitly
-PYTHON=python3
+# Use the project venv created by ./setup.sh if there is one, otherwise python3
+if [ -d "venv" ]; then
+    source venv/bin/activate
+    PYTHON=python
+else
+    PYTHON=python3
+fi
+
+# Fail fast with a clear message instead of a silent backend crash
+if ! $PYTHON -c "import uvicorn, streamlit" 2>/dev/null; then
+    echo "Error: uvicorn/streamlit are not installed for $($PYTHON -c 'import sys; print(sys.executable)')"
+    echo "Run ./setup.sh (or: pip install -r requirements.txt) and try again."
+    exit 1
+fi
 
 # Kill any existing instances
 echo "Stopping any existing instances..."
@@ -55,7 +67,7 @@ echo "======================================"
 echo ""
 
 # Run streamlit in foreground
-streamlit run frontend/app.py
+$PYTHON -m streamlit run frontend/app.py
 
 # When streamlit exits, kill backend
 echo ""
