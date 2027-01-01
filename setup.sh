@@ -3,6 +3,12 @@
 echo "Setting up Carbon Footprint Tracker..."
 echo ""
 
+# requirements.txt needs Python 3.11+
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+    echo "Error: Python 3.11 or newer is required (found $(python3 --version 2>&1))."
+    exit 1
+fi
+
 # Create virtual environment
 echo "Creating virtual environment..."
 python3 -m venv venv
@@ -17,7 +23,7 @@ pip install --upgrade pip
 
 # Install requirements
 echo "Installing dependencies..."
-pip install -r requirements.txt
+pip install -r requirements.txt || { echo 'Dependency install failed'; exit 1; }
 
 # Create .env file if it doesn't exist
 if [ ! -f .env ]; then
